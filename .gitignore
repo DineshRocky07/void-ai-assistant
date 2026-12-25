@@ -1,0 +1,15 @@
+.venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*.log
+*.sqlite*
+*.db
+*.pem
+*.key
+credentials*.json
+storage_state*.json
+playwright/.auth/
+.vscode/
