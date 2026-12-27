@@ -14,11 +14,19 @@ On Windows, run this from the repository root.
 powershell.exe -NoProfile -STA -File .\queen.ps1
 ```
 
-Click Queen to cycle expressions. Drag her to move. Right-click to pick a pose, toggle always on top or exit. Hello blinks automatically. Press Escape while Queen has focus to close.
+Click Queen to open chat. Drag her to move, or right-click to choose an expression, toggle always on top or exit. Launch with `-OpenChat` to open both windows. Press Enter to send and Shift+Enter for a new line. Closing chat hides the panel. Use **New chat** to clear the conversation.
 
-This standalone preview uses Windows WPF and six illustrated poses. It reads no clipboard or screen content and makes no model calls. Chat and agent integration are planned.
+### Desktop chat setup
 
-To check all six frames without opening the window, append `-SelfTest` to the command.
+Queen uses Windows PowerShell and WPF. Create a Python 3.12 environment at `.venv` in this repository. For Local mode, install Ollama, start it and pull `qwen3:1.7b`. Local chat uses Python's standard library. For Cloud and Auto, install `python-dotenv`, `litellm` and `langchain-litellm` in the environment and configure Gemini as described below.
+
+- **Local** is the desktop default, independent of the terminal setting. Qwen runs on this PC.
+- **Cloud** sends the current message and recent context to Gemini. **Auto** can do the same and falls back to Ollama on supported errors. Cloud calls may consume quota.
+- Changing modes clears the conversation. Each prompt includes up to four recent exchanges, truncated for context. The desktop client keeps conversation history in memory only.
+
+[The chat panel](chat_panel.ps1) sends JSON over a private process pipe to [the Python handler](queen_chat.py). The app opens no network listener. Chat currently supports conversation and rewriting. Desktop actions, agent delegation and phone access are future work.
+
+Run `powershell.exe -NoProfile -STA -File .\queen.ps1 -SelfTest` to check poses and briefly show the panel. Use `-ChatTest` to request a local reply and check mode switching.
 
 ## Run the local example
 

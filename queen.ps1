@@ -1,4 +1,4 @@
-param([switch]$SelfTest)
+param([switch]$SelfTest, [switch]$ChatTest, [switch]$OpenChat)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $source = [Windows.Media.Imaging.BitmapImage]::new([Uri](Join-Path $PSScriptRoot 'assets\queen.png'))
@@ -27,7 +27,7 @@ $window.Top = $area.Bottom - $window.Height - 32
 
 $avatar = [Windows.Controls.Image]::new()
 $avatar.Height = 200
-$avatar.ToolTip = 'VOID Queen   |   Click to react   |   Drag to move   |   Right-click for options'
+$avatar.ToolTip = 'VOID Queen   |   Click to chat   |   Drag to move   |   Right-click for options'
 [Windows.Media.RenderOptions]::SetBitmapScalingMode($avatar,'HighQuality')
 $window.Content = $avatar
 $offset = [Windows.Media.TranslateTransform]::new()
@@ -83,16 +83,31 @@ $avatar.Add_MouseLeftButtonDown({
     $top = $window.Top
     $window.DragMove()
     if ([Math]::Abs($window.Left-$left) + [Math]::Abs($window.Top-$top) -lt 4) {
-        Set-QueenPose $poses[([array]::IndexOf($poses,$script:pose)+1)%6]
+        Show-Chat
     }
 })
 $window.Add_KeyDown({param($sender,$event) if ($event.Key -eq 'Escape') { $window.Close() }})
 $window.Add_Closed({ $blink.Stop() })
-if ($SelfTest) {
+. (Join-Path $PSScriptRoot 'chat_panel.ps1')
+if ($OpenChat) { $window.Add_ContentRendered({ if (!$script:opened) { $script:opened=$true; Show-Chat } }) }
+if ($ChatTest) {
+    $InputBox.Text='Reply with just the word READY.'
+    Send-Chat
+    while ($timer.IsEnabled) { Start-Sleep -Milliseconds 150; Poll-Chat }
+    if (!$turns.Count) { throw 'Local chat failed' }
+    Write-Output $turns[0].answer
+    $Choice.SelectedIndex=1
+    if ($turns.Count) { throw 'History was not reset' }
+    $window.Close()
+} elseif ($SelfTest) {
     foreach ($name in $poses) {
         Set-QueenPose $name
         if ($avatar.Source.PixelWidth -ne 395 -or $avatar.Source -ne $frames[$name]) { throw $name }
     }
+    $window.Show()
+    Show-Chat
+    if (!$chat.IsVisible -or !$SendBtn.IsEnabled) { throw 'Chat is not ready' }
+    Write-Output "Visible: $($chat.Title) at $($chat.Left),$($chat.Top)"
     $window.Close()
     Write-Output 'All six expressions loaded.'
 } else {
