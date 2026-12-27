@@ -4,6 +4,22 @@
 
 The first version sends one prompt to Ollama on your computer. It needs no Gemini key. The model must already be downloaded for offline use. The router also supports Gemini. Tool automation is planned.
 
+## VOID Queen desktop preview
+
+![Queen waving, blinking, smiling, tearing up, thinking and sleeping](assets/queen.png)
+
+On Windows, run this from the repository root.
+
+```powershell
+powershell.exe -NoProfile -STA -File .\queen.ps1
+```
+
+Click Queen to cycle expressions. Drag her to move. Right-click to pick a pose, toggle always on top or exit. Hello blinks automatically. Press Escape while Queen has focus to close.
+
+This standalone preview uses Windows WPF and six illustrated poses. It reads no clipboard or screen content and makes no model calls. Chat and agent integration are planned.
+
+To check all six frames without opening the window, append `-SelfTest` to the command.
+
 ## Run the local example
 
 Use Python 3.12 and start Ollama. In PowerShell, run these commands from the repository root.
