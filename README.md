@@ -4,29 +4,27 @@
 
 The first version sends one prompt to Ollama on your computer. It needs no Gemini key. The model must already be downloaded for offline use. The router also supports Gemini. Tool automation is planned.
 
-## VOID Queen desktop preview
+## VOID Queen desktop chat
 
-![Queen waving, blinking, smiling, tearing up, thinking and sleeping](assets/queen.png)
+![Queen with six expressions](assets/queen.png)
 
-On Windows, run this from the repository root.
+From a Python 3.12 environment in .venv on Windows, install the desktop packages and start Ollama. Download the Qwen model once if needed.
 
 ```powershell
-powershell.exe -NoProfile -STA -File .\queen.ps1
+.\.venv\Scripts\python.exe -m pip install -r requirements-desktop.txt
+ollama pull qwen3:1.7b
+.\.venv\Scripts\pythonw.exe queen_desktop.py
 ```
 
-Click Queen to open chat. Drag her to move, or right-click to choose an expression, toggle always on top or exit. Launch with `-OpenChat` to open both windows. Press Enter to send and Shift+Enter for a new line. Closing chat hides the panel. Use **New chat** to clear the conversation.
+The Python app opens chat without a console. Click Queen to reopen or focus the chat. Drag to move. Right-click for expressions, size, pinning and exit. Enter sends, Shift+Enter adds a line. Copy reply puts only the last completed answer on your clipboard.
 
-### Desktop chat setup
+**Local** starts by default. **Cloud** uses Gemini. **Auto** can share text with Gemini and switches to Qwen on supported availability errors before the first token. Configure CLOUD_MODEL and GEMINI_API_KEY in .env for cloud use. The model label shows the selected provider. Gemini requests may incur charges. Changing modes clears the chat.
 
-Queen uses Windows PowerShell and WPF. Create a Python 3.12 environment at `.venv` in this repository. For Local mode, install Ollama, start it and pull `qwen3:1.7b`. Local chat uses Python's standard library. For Cloud and Auto, install `python-dotenv`, `litellm` and `langchain-litellm` in the environment and configure Gemini as described below.
+Preferences for position, size and theme stay on the PC. Check Remember mode to save the selected mode too. Closing chat hides it. New chat clears it. A prompt can include excerpts from the last four exchanges. No transcript is written to disk by this app.
 
-- **Local** is the desktop default, independent of the terminal setting. Qwen runs on this PC.
-- **Cloud** sends the current message and recent context to Gemini. **Auto** can do the same and falls back to Ollama on supported errors. Cloud calls may consume quota.
-- Changing modes clears the conversation. Each prompt includes up to four recent exchanges, truncated for context. The desktop client keeps conversation history in memory only.
+[Desktop code](queen_desktop.py) handles input and expressions. [Streaming code](queen_stream.py) runs on a worker thread. Local mode talks to Ollama directly. Mood changes use simple keywords and chat status. Desktop control and phone access are separate future steps.
 
-[The chat panel](chat_panel.ps1) sends JSON over a private process pipe to [the Python handler](queen_chat.py). The app opens no network listener. Chat currently supports conversation and rewriting. Desktop actions, agent delegation and phone access are future work.
-
-Run `powershell.exe -NoProfile -STA -File .\queen.ps1 -SelfTest` to check poses and briefly show the panel. Use `-ChatTest` to request a local reply and check mode switching.
+Run `.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_desktop.py` for simulated UI and provider tests. The old queen.ps1 command now launches the Python UI.
 
 ## Run the local example
 
