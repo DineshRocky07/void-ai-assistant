@@ -11,12 +11,18 @@ Use Python 3.12 and start Ollama. In PowerShell, run these commands from the rep
 ```powershell
 ollama list
 # If the model is missing, download it once while online
-ollama pull gemma3:270m
+ollama pull qwen3:1.7b
 python local_chat.py "Reply with only the word READY"
 python -m unittest discover -s tests -v
 ```
 
-To use another installed local model, set `$env:OLLAMA_MODEL` to its name. Use a local model for private prompts. Tests simulate Ollama and require no running server.
+To use another installed local model, set `$env:OLLAMA_MODEL` to its name. Use a local model for private prompts. Tests simulate Ollama and require no running server. The full suite needs the LangChain and LiteLLM packages used by the router.
+
+### Offline tool calling
+
+The default model is `qwen3:1.7b`. For text prompts, `ask_local()` uses the local generate endpoint. For a LangChain agent, use `local_agent_model()` from [local_chat.py](local_chat.py). Its `ollama_chat/` prefix selects the chat interface so the model can request tools. Python executes only the functions registered with the agent.
+
+The shell override `OLLAMA_MODEL` takes precedence over `LOCAL_MODEL`. The router loads .env. The standalone text example reads shell variables directly.
 
 ## Challenge 11 · Model routing
 
