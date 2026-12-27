@@ -2,7 +2,7 @@
 
 **Project 02 · In progress** — A personal assistant for local chat, browser tasks and desktop tools.
 
-The first version sends one prompt to Ollama on your computer. It needs no Gemini key. The model must already be downloaded for offline use. Cloud routing and automation are planned.
+The first version sends one prompt to Ollama on your computer. It needs no Gemini key. The model must already be downloaded for offline use. The router also supports Gemini. Tool automation is planned.
 
 ## Run the local example
 
@@ -18,21 +18,19 @@ python -m unittest discover -s tests -v
 
 To use another installed local model, set `$env:OLLAMA_MODEL` to its name. Use a local model for private prompts. Tests simulate Ollama and require no running server.
 
-## Challenge 11 · Choose the model
+## Challenge 11 · Model routing
 
-Start in [local_chat.py](local_chat.py). Follow the prompt into the JSON request and find where Python extracts the reply. Setting `stream` to false gives you a single response to parse.
+Run `python router.py` in an environment with `litellm` and `python-dotenv`. Configure `AI_MODE` in your local .env and restart after changing it. Cloud requests require `GEMINI_API_KEY` and a supported `CLOUD_MODEL` such as `gemini/gemini-2.5-flash`. Never commit keys.
 
-**Your exercise** — Create `router.py` and write `choose_provider(mode, has_key)`. Return the provider name before making any network calls.
+| Mode | Behavior |
+|---|---|
+| LOCAL | Use local Ollama only. Choose this for private prompts. |
+| CLOUD | Require a Gemini key and surface failures. |
+| AUTO (default) | Use Ollama if no key exists. Otherwise try Gemini first. |
 
-| Mode | Gemini key available | Expected choice |
-|---|---|---|
-| LOCAL | Either | ollama |
-| AUTO | No | ollama |
-| AUTO | Yes | gemini |
-| CLOUD | No | Raise a configuration error |
-| CLOUD | Yes | gemini |
+[The router](router.py) calls Ollama once on a connection failure, timeout, rate limit or unavailable service in AUTO. A cloud attempt may already have transmitted the prompt and incurred charges. Programming errors such as TypeError remain visible for debugging.
 
-Reject unknown modes. Then add tests for each row. Later, handle a cloud timeout in AUTO with one local retry. A private prompt must stay in LOCAL mode. A fallback cannot undo a previous cloud request.
+Run `python -m unittest discover -s tests -v` to check routing with fake providers. [The tests](tests/test_router.py) compare a timeout with a programming error and verify that LOCAL never calls the cloud.
 
 ## Build plan
 
