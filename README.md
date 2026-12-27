@@ -4,6 +4,13 @@
 
 The first version sends one prompt to Ollama on your computer. It needs no Gemini key. The model must already be downloaded for offline use. The router also supports Gemini. Tool automation is planned.
 
+## Try a system check
+
+Ask Queen "How much free space is on C?" or "Check CPU and RAM." The model chooses a [read-only Python tool](system_tools.py). Queen shows the tool name and streams the reply. The first request loads LangChain and may take longer.
+
+- [Terminal](agent.py) uses `invoke()` to wait for a complete response. Run `python agent.py` with AI_MODE set to local or cloud in .env.
+- [Desktop](queen_stream.py) uses `stream()`. Updates show which tool was requested. Messages supply pieces of the reply. The desktop mode overrides AI_MODE.
+
 ## VOID Queen desktop chat
 
 ![Queen with six expressions](assets/queen.png)
@@ -18,11 +25,11 @@ ollama pull qwen3:1.7b
 
 The Python app opens chat without a console. Click Queen to reopen or focus the chat. Drag to move. Right-click for expressions, size, pinning and exit. Enter sends, Shift+Enter adds a line. Copy reply puts only the last completed answer on your clipboard.
 
-**Local** starts by default. **Cloud** uses Gemini. **Auto** can share text with Gemini and switches to Qwen on supported availability errors before the first token. Configure CLOUD_MODEL and GEMINI_API_KEY in .env for cloud use. The model label shows the selected provider. Gemini requests may incur charges. Changing modes clears the chat.
+**Local** starts by default. **Cloud** uses Gemini. **Auto** can share chat and requested system readings with Gemini and switches to Qwen on supported availability errors before the first tool request or text. Configure CLOUD_MODEL and GEMINI_API_KEY in .env for cloud use. The model label shows the selected provider. Gemini requests may incur charges. Changing modes clears the chat.
 
 Preferences for position, size and theme stay on the PC. Check Remember mode to save the selected mode too. Closing chat hides it. New chat clears it. A prompt can include excerpts from the last four exchanges. No transcript is written to disk by this app.
 
-[Desktop code](queen_desktop.py) handles input and expressions. [Streaming code](queen_stream.py) runs on a worker thread. Local mode talks to Ollama directly. Mood changes use simple keywords and chat status. Desktop control and phone access are separate future steps.
+[Desktop code](queen_desktop.py) handles input and expressions. [Streaming code](queen_stream.py) runs on a worker thread. Local mode uses Ollama. Both Cloud and Auto can send tool results to Gemini. Mood changes use simple keywords and chat status. Desktop control and phone access are separate future steps.
 
 Run `.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_desktop.py` for simulated UI and provider tests. The old queen.ps1 command now launches the Python UI.
 

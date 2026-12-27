@@ -2,7 +2,7 @@ import os
 from dotenv import load_dotenv
 
 from cloud_model import ask_cloud
-from local_chat import ask_local
+from local_chat import ask_local, local_agent_model
 from litellm.exceptions import (
     APIConnectionError,
     Timeout,
@@ -10,8 +10,26 @@ from litellm.exceptions import (
     ServiceUnavailableError,
 )
 
+from langchain_litellm import ChatLiteLLM
 
 load_dotenv()
+
+def get_agent_model(mode=None):
+    mode = (mode or os.getenv("AI_MODE", "auto")).lower()
+    if mode == "local":
+        return local_agent_model()
+
+    if mode not in ("auto", "cloud"):
+        raise ValueError("Invalid AI_MODE")
+
+    if not os.getenv("GEMINI_API_KEY"):
+        raise ValueError("Gemini API key required for tools")
+
+    return ChatLiteLLM(
+        model=os.environ["CLOUD_MODEL"],
+        temperature=0, request_timeout=25, max_retries=0
+    )
+
 
 def ask_ai(prompt: str):
     mode = os.getenv("AI_MODE", "auto").lower()

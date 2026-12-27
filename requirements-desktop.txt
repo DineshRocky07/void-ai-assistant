@@ -1,3 +1,6 @@
 PySide6-Essentials==6.12.1
 python-dotenv
 litellm
+langchain>=1,<2
+langchain-litellm
+psutil

@@ -1,8 +1,6 @@
 """Streaming desktop transport. Only the selected provider gets the recent turns."""
-import json
 import os
 import re
-from urllib.request import ProxyHandler, Request, build_opener
 
 from local_chat import local_model_name
 
@@ -23,31 +21,42 @@ def messages(text, turns):
     return result
 
 
+def agent_events(mode, history):
+    # Import on the worker thread so the avatar opens quickly.
+    from agent import build_agent
+    agent = build_agent(mode, history[0]["content"])
+    events = agent.stream(
+        {"messages": history[1:]},
+        config={"recursion_limit": 8},
+        stream_mode=["messages", "updates"],
+    )
+    yield from display_events(events)
+
+
+def display_events(events):
+    """Show only assistant text and tool names, never raw tool results."""
+    streamed = False
+    for kind, data in events:
+        if kind == "messages":
+            chunk, _ = data
+            if chunk.type == "AIMessageChunk" and chunk.text:
+                streamed = True
+                yield "text", chunk.text
+        elif kind == "updates" and data.get("model"):
+            for reply in data["model"].get("messages", []):
+                for call in reply.tool_calls:
+                    yield "tool", call["name"]
+                if not streamed and not reply.tool_calls and reply.text:
+                    yield "text", reply.text
+                streamed = False
+
+
 def local_stream(history):
-    data = dict(model=local_model_name(), messages=history, stream=True,
-                think=False, keep_alive="2m", options={"num_predict": 600})
-    req = Request("http://127.0.0.1:11434/api/chat", json.dumps(data).encode(),
-                  {"Content-Type": "application/json"})
-    with build_opener(ProxyHandler({})).open(req, timeout=100) as response:
-        for line in response:
-            frame = json.loads(line)
-            if "error" in frame:
-                raise RuntimeError("Local generation failed")
-            chunk = frame.get("message", {}).get("content")
-            if chunk:
-                yield chunk
-            if frame.get("done"):
-                return
-    raise ConnectionError("Stream interrupted")
+    return agent_events("local", history)
 
 
 def cloud_stream(history):
-    os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
-    from litellm import completion
-    for frame in completion(model=os.environ["CLOUD_MODEL"], messages=history,
-                            stream=True, num_retries=0, timeout=25):
-        if frame.choices and frame.choices[0].delta.content:
-            yield frame.choices[0].delta.content
+    return agent_events("cloud", history)
 
 
 def stream(mode, text, turns):
@@ -61,9 +70,9 @@ def stream(mode, text, turns):
         yield "model", os.environ["CLOUD_MODEL"]
         started = False
         try:
-            for token in cloud_stream(history):
+            for event in cloud_stream(history):
                 started = True
-                yield "text", token
+                yield event
             if not started:
                 raise RuntimeError("Empty cloud reply")
             return
@@ -74,8 +83,7 @@ def stream(mode, text, turns):
             if mode != "Auto" or started or not transient:
                 raise
     yield "model", local_model_name()
-    for token in local_stream(history):
-        yield "text", token
+    yield from local_stream(history)
 
 
 def mood(text):

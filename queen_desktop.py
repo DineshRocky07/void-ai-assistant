@@ -160,7 +160,7 @@ class Chat(QWidget):
             os.getenv("CLOUD_MODEL") and os.getenv("GEMINI_API_KEY")))
         self.set_model(local_model_name() if local else os.getenv("CLOUD_MODEL", "Gemini"))
         self.note.setText("On this PC only. Switching modes clears the chat." if mode == "Local"
-                          else "Gemini may receive your text and recent messages. Cloud usage may cost money.")
+                          else "Gemini may receive chat and PC readings. Cloud use may cost money.")
         self.queen.show_pose(0)
         self.entry.setFocus()
 
@@ -189,6 +189,7 @@ class Chat(QWidget):
             self.status.setText("Please keep your message under 4,001 characters.")
             return
         self.busy = True
+        self.tool_names = []
         self.question = question
         self.entry.clear()
         self.add("You", question)
@@ -214,6 +215,10 @@ class Chat(QWidget):
         if kind == "model":
             self.set_model(value)
             return
+        if kind == "tool":
+            self.tool_names.append(value)
+            self.status.setText("Running " + value + "...")
+            return
         if kind == "text":
             self.last += value
             self.log.moveCursor(QTextCursor.End)
@@ -228,7 +233,7 @@ class Chat(QWidget):
         if kind == "done" and self.last.strip():
             self.turns = (self.turns + [(self.question, self.last)])[-4:]
             self.copy.setEnabled(True)
-            self.status.setText("Ready  ·  Select any text or copy the last reply.")
+            self.status.setText("Used " + ", ".join(self.tool_names) if self.tool_names else "Ready  ·  Select any text or copy the last reply.")
             self.queen.show_pose(mood(self.question))
         else:
             self.log.moveCursor(QTextCursor.End)

@@ -7,7 +7,7 @@ from queen_stream import stream, mood
 
 class Routing(unittest.TestCase):
     @patch.dict(os.environ, {"CLOUD_MODEL":"dummy", "GEMINI_API_KEY":"fake"})
-    @patch("queen_stream.local_stream", return_value=["local"])
+    @patch("queen_stream.local_stream", return_value=[("text", "local")])
     @patch("queen_stream.cloud_stream", side_effect=TimeoutError)
     def test_auto_and_private(self, cloud, local):
         self.assertEqual(list(stream("Local", "hello", []))[-1], ("text", "local"))
@@ -15,6 +15,28 @@ class Routing(unittest.TestCase):
         self.assertEqual(list(stream("Auto", "hi", []))[-1], ("text", "local"))
         with self.assertRaises(TimeoutError):
             list(stream("Cloud", "hi", []))
+
+    def test_events(self):
+        from types import SimpleNamespace as Msg
+        from queen_stream import display_events
+        events = [
+            ("updates", {"model": {"messages": [Msg(tool_calls=[{"name":"check_storage"}])]}}),
+            ("messages", (Msg(type="tool", text="raw"), {})),
+            ("messages", (Msg(type="AIMessageChunk", text="Hi"), {})),
+            ("updates", {"model": {"messages": [Msg(tool_calls=[], text="Hi")]}}),
+        ]
+        self.assertEqual(list(display_events(events)), [("tool","check_storage"), ("text","Hi")])
+        self.assertEqual(list(display_events(events[-1:])), [("text","Hi")])
+
+    @patch.dict(os.environ, {"CLOUD_MODEL":"dummy", "GEMINI_API_KEY":"fake"})
+    @patch("queen_stream.local_stream")
+    def test_no_repeat_after_tool(self, local):
+        def partial(history):
+            yield "tool", "check_storage"
+            raise TimeoutError
+        with patch("queen_stream.cloud_stream", partial), self.assertRaises(TimeoutError):
+            list(stream("Auto", "free space?", []))
+        local.assert_not_called()
 
     def test_moods(self):
         self.assertEqual([mood(x) for x in ("good night","happy","sad","hello")], [5,2,3,0])
@@ -33,7 +55,7 @@ class Desktop(unittest.TestCase):
             c = q.chat
             QTest.mouseClick(q, Qt.LeftButton)
             self.assertTrue(c.isVisible())
-            with patch("queen_desktop.stream", return_value=[("model","demo"),("text","Hi"),("text"," Rocky")]):
+            with patch("queen_desktop.stream", return_value=[("model","demo"),("tool","check_storage"),("text","Hi"),("text"," Rocky")]):
                 for trigger in ("Enter", "Send"):
                     c.entry.setPlainText("Hello")
                     if trigger == "Enter":
@@ -45,6 +67,7 @@ class Desktop(unittest.TestCase):
                         if not c.busy:
                             break
                     self.assertEqual(c.last,"Hi Rocky")
+                    self.assertIn("check_storage", c.status.text())
                     self.assertEqual(c.model.text(),"demo")
                 self.assertEqual(len(c.turns),2)
                 c.mode.setCurrentText("Auto")
