@@ -60,3 +60,19 @@ class WritingUI(unittest.TestCase):
                 if result == 2 and not focus:
                     hotkey.write_clipboard.assert_called_once_with("edited")
                     hotkey.QMessageBox.information.assert_called_once()
+
+    def test_registration_failure(self):
+        from writing import hotkey
+        with patch.object(hotkey, "user32") as api, patch("builtins.print"):
+            api.RegisterHotKey.return_value = 0
+            self.assertEqual(hotkey.start_hotkey(), 2)
+            api.GetMessageW.assert_not_called()
+
+    def test_unregister_on_error(self):
+        from writing import hotkey
+        with patch.object(hotkey, "user32") as api, patch("builtins.print"):
+            api.RegisterHotKey.return_value = 1
+            api.GetMessageW.side_effect = OSError
+            with self.assertRaises(OSError):
+                hotkey.start_hotkey()
+            api.UnregisterHotKey.assert_called_once_with(None, hotkey.HOTKEY_ID)

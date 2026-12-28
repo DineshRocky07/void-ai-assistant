@@ -1,9 +1,12 @@
 from .clipboard_tools import read_clipboard
-from router import ask_ai
+
 
 def refine_text(text: str):
     if not text.strip():
         return "Clipboard is empty."
+
+    # Defer model imports until the user approves a rewrite.
+    from router import ask_ai
 
     prompt = f"""
     Improve the grammar, spelling and clarity

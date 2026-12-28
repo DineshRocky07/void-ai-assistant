@@ -6,10 +6,10 @@ import sys
 import threading
 
 from dotenv import load_dotenv
-from PySide6.QtCore import Qt, QTimer, QPoint, QSettings, Signal, QLockFile, QDir
+from PySide6.QtCore import Qt, QTimer, QPoint, QSettings, Signal, QLockFile, QDir, QProcess
 from PySide6.QtGui import QIcon, QPainter, QPixmap, QTextCursor, QTextCharFormat
 from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
-    QLabel, QMenu, QPushButton, QComboBox, QPlainTextEdit, QTextBrowser, QCheckBox)
+    QLabel, QMenu, QPushButton, QComboBox, QPlainTextEdit, QTextBrowser, QCheckBox, QMessageBox)
 from queen_stream import stream, mood
 from local_chat import local_model_name
 
@@ -373,6 +373,45 @@ class Queen(QWidget):
         self.settings.sync()
 
 
+def start_writer(app):
+    """Keep one writing helper alive for this Queen session."""
+    writer = QProcess(app)
+    writer.setWorkingDirectory(str(ROOT))
+    writer.setProgram(sys.executable)
+    writer.setArguments([str(ROOT / "hotkey.py")])
+    stopping = False
+
+    def finished(code, status):
+        if stopping:
+            return
+        if code == 2 and status == QProcess.ExitStatus.NormalExit:
+            message = ("Windows could not register Ctrl+Shift+Q. Close any separate "
+                       "hotkey.py window or conflicting app, then restart Queen.")
+        else:
+            message = "The writing helper stopped. Restart Queen to try again."
+        QMessageBox.warning(None, "Queen writing shortcut", message)
+
+    def failed(error):
+        if not stopping and error == QProcess.ProcessError.FailedToStart:
+            QMessageBox.warning(None, "Queen writing shortcut",
+                                "Could not start the writing helper. Check the Python environment.")
+
+    def stop_writer():
+        nonlocal stopping
+        stopping = True
+        if writer.state() != QProcess.ProcessState.NotRunning:
+            writer.terminate()
+            if not writer.waitForFinished(1500):
+                writer.kill()
+                writer.waitForFinished(1000)
+
+    writer.finished.connect(finished)
+    writer.errorOccurred.connect(failed)
+    app.aboutToQuit.connect(stop_writer)
+    writer.start()
+    return writer
+
+
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
@@ -384,6 +423,7 @@ if __name__ == "__main__":
         sys.exit(0)
     queen = Queen(settings)
     queen.show()
+    writer = start_writer(app)
     if "--avatar-only" not in sys.argv:
         queen.open_chat()
 

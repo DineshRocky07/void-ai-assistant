@@ -2,4 +2,4 @@
 from writing.hotkey import start_hotkey
 
 if __name__ == "__main__":
-    start_hotkey()
+    raise SystemExit(start_hotkey())

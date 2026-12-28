@@ -81,7 +81,7 @@ def start_hotkey():
     )
     if not registered:
         print("Shortcut could not be registered.")
-        return
+        return 2
     print("Queen is listening for Ctrl + Shift + Q")
     msg = wintypes.MSG()
 
@@ -100,4 +100,4 @@ def start_hotkey():
 
 
 if __name__ == "__main__":
-    start_hotkey()
+    raise SystemExit(start_hotkey())

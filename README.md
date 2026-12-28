@@ -13,7 +13,7 @@ Ask Queen "How much free space is on C?" or "Check CPU and RAM." Common checks r
 
 ## Writing shortcut
 
-Run the Windows helper from the project root with the existing hotkey.py launcher. Select text in a normal editor, press Ctrl+Shift+Q and release the keys. Queen sends Ctrl+C to the active app, which replaces the clipboard. Some editors copy the current line if nothing is selected. If the copy fails, paste or type into the empty editor. Avoid terminals where Ctrl+C may stop a running command.
+Start Queen with .\\.venv\\Scripts\\python.exe queen_desktop.py. Queen starts the writing helper automatically. Use hotkey.py alone only when Queen is closed. Finish your edit before choosing Exit Queen, which stops the helper and releases the shortcut. Select text in a normal editor, press Ctrl+Shift+Q and release the keys. Queen sends Ctrl+C to the active app, which replaces the clipboard. Some editors copy the current line if nothing is selected. If the copy fails, paste or type into the empty editor. Avoid terminals where Ctrl+C may stop a running command.
 
 Review the text before choosing Improve. Cancel closes the confirmation without calling a model. Choose Copy to paste manually or Replace to paste into the original window. If the window or selection check fails, Queen copies the result for manual pasting.
 
