@@ -190,6 +190,7 @@ class Chat(QWidget):
             return
         self.busy = True
         self.tool_names = []
+        self.local_check = False
         self.question = question
         self.entry.clear()
         self.add("You", question)
@@ -213,6 +214,7 @@ class Chat(QWidget):
 
     def update_reply(self, kind, value):
         if kind == "model":
+            self.local_check = value == "Local PC"
             self.set_model(value)
             return
         if kind == "tool":
@@ -231,7 +233,8 @@ class Chat(QWidget):
         for w in (self.mode, self.send, self.clear):
             w.setEnabled(True)
         if kind == "done" and self.last.strip():
-            self.turns = (self.turns + [(self.question, self.last)])[-4:]
+            if not self.local_check:
+                self.turns = (self.turns + [(self.question, self.last)])[-4:]
             self.copy.setEnabled(True)
             self.status.setText("Used " + ", ".join(self.tool_names) if self.tool_names else "Ready  ·  Select any text or copy the last reply.")
             self.queen.show_pose(mood(self.question))

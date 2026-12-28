@@ -6,7 +6,7 @@ The first version sends one prompt to Ollama on your computer. It needs no Gemin
 
 ## Try a system check
 
-Ask Queen "How much free space is on C?" or "Check CPU and RAM." The model chooses a [read-only Python tool](system_tools.py). Queen shows the tool name and streams the reply. The first request loads LangChain and may take longer.
+Ask Queen "How much free space is on C?" or "Check CPU and RAM." Common checks run through [local Python](pc_checks.py) in every mode. Try "Which apps use the most RAM?" for a local process snapshot. These direct reports stay out of model history. Other questions use the selected model, which can also request [read-only tools](system_tools.py). Queen shows the tool name and streams the reply. The first request loads LangChain and may take longer.
 
 - [Terminal](agent.py) uses `invoke()` to wait for a complete response. Run `python agent.py` with AI_MODE set to local or cloud in .env.
 - [Desktop](queen_stream.py) uses `stream()`. Updates show which tool was requested. Messages supply pieces of the reply. The desktop mode overrides AI_MODE.

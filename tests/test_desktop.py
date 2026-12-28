@@ -35,7 +35,7 @@ class Routing(unittest.TestCase):
             yield "tool", "check_storage"
             raise TimeoutError
         with patch("queen_stream.cloud_stream", partial), self.assertRaises(TimeoutError):
-            list(stream("Auto", "free space?", []))
+            list(stream("Auto", "Inspect this computer", []))
         local.assert_not_called()
 
     def test_moods(self):
@@ -70,6 +70,15 @@ class Desktop(unittest.TestCase):
                     self.assertIn("check_storage", c.status.text())
                     self.assertEqual(c.model.text(),"demo")
                 self.assertEqual(len(c.turns),2)
+                with patch("queen_desktop.stream", return_value=[("model","Local PC"),("text","private")]):
+                    c.entry.setPlainText("Check my RAM")
+                    QTest.keyClick(c.entry, Qt.Key_Return)
+                    for _ in range(100):
+                        QTest.qWait(15)
+                        if not c.busy:
+                            break
+                    self.assertEqual(c.last, "private")
+                    self.assertEqual(len(c.turns), 2)
                 c.mode.setCurrentText("Auto")
                 self.assertFalse(c.turns)
                 self.assertFalse(c.copy.isEnabled())

@@ -27,6 +27,10 @@ def build_agent(mode=None, persona="You are VOID Queen, a warm, playful AI compa
 
 
 def ask_agent(question: str):
+    from pc_checks import requested_checks, run_checks
+    checks = requested_checks(question)
+    if checks:
+        return "".join(value for kind, value in run_checks(checks) if kind == "text").strip()
     agent = build_agent()
 
     response = agent.invoke({

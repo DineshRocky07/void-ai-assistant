@@ -62,6 +62,12 @@ def cloud_stream(history):
 def stream(mode, text, turns):
     if mode not in ("Local", "Cloud", "Auto") or not text.strip():
         raise ValueError("Invalid request")
+    from pc_checks import requested_checks, run_checks
+    checks = requested_checks(text)
+    if checks:
+        yield "model", "Local PC"
+        yield from run_checks(checks)
+        return
     history = messages(text, turns)
     available = os.getenv("GEMINI_API_KEY") and os.getenv("CLOUD_MODEL")
     if mode == "Cloud" and not available:
