@@ -11,6 +11,12 @@ Ask Queen "How much free space is on C?" or "Check CPU and RAM." Common checks r
 - [Terminal](agent.py) uses `invoke()` to wait for a complete response. Run `python agent.py` with AI_MODE set to local or cloud in .env.
 - [Desktop](queen_stream.py) uses `stream()`. Updates show which tool was requested. Messages supply pieces of the reply. The desktop mode overrides AI_MODE.
 
+## Writing shortcut
+
+Start the separate Windows helper with `.\.venv\Scripts\python.exe hotkey.py`. Copy text, then press Ctrl+Shift+Q. Review or edit it before choosing Improve. Cancel closes the confirmation without sending the text. The preview lets you edit the response and copy it for pasting.
+
+The helper uses AI_MODE from the environment independently of the avatar. Use local for Ollama only. Auto and cloud can send approved text to Gemini. Running writing_assistant.py directly skips confirmation and processes clipboard text immediately.
+
 ## VOID Queen desktop chat
 
 ![Queen with six expressions](assets/queen.png)
