@@ -8,10 +8,10 @@ from PySide6.QtWidgets import (
 )
 
 from PySide6.QtCore import Qt
-from clipboard_tools import write_clipboard
+from .clipboard_tools import write_clipboard
 
-from ai_worker import AIWorker
-from writing_styles import STYLE
+from .ai_worker import AIWorker
+from .writing_styles import STYLE
 
 
 class WritingPreview(QDialog):
@@ -39,30 +39,33 @@ class WritingPreview(QDialog):
         layout.addWidget(self.editor)
 
         buttons = QHBoxLayout()
-
         self.copy_button = QPushButton("Copy")
         self.copy_button.setEnabled(False)
-
         self.copy_button.clicked.connect(self.copy_text)
+
+        self.replace_button = QPushButton("Replace")
+        self.replace_button.setEnabled(False)
+        self.replace_button.clicked.connect(self.replace_text)
+
         self.cancel_button = QPushButton("Cancel")
         self.cancel_button.clicked.connect(self.reject)
         self.cancel_button.setObjectName("cancel")
 
         buttons.addWidget(self.copy_button)
+        buttons.addWidget(self.replace_button)
         buttons.addWidget(self.cancel_button)
-
         layout.addLayout(buttons)
-        self.worker = AIWorker(text)
 
+        self.worker = AIWorker(text)
         self.worker.result_ready.connect(self.show_result)
         self.worker.error_occurred.connect(self.show_error)
-
         self.worker.start()
 
     def show_result(self, result):
         self.editor.setPlainText(result)
         self.editor.setReadOnly(False)
         self.copy_button.setEnabled(True)
+        self.replace_button.setEnabled(True)
 
 
     def show_error(self, error):
@@ -85,6 +88,15 @@ class WritingPreview(QDialog):
         text = self.editor.toPlainText()
         write_clipboard(text)
         self.accept()
+
+    def replace_text(self):
+        if self.worker.isRunning():
+            return
+
+        if not self.editor.toPlainText().strip():
+            return
+
+        self.done(2)
 
 
 if __name__ == "__main__":

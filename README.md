@@ -13,9 +13,20 @@ Ask Queen "How much free space is on C?" or "Check CPU and RAM." Common checks r
 
 ## Writing shortcut
 
-Start the separate Windows helper with `.\.venv\Scripts\python.exe hotkey.py`. Copy text, then press Ctrl+Shift+Q. Review or edit it before choosing Improve. Cancel closes the confirmation without sending the text. The preview lets you edit the response and copy it for pasting.
+Run the Windows helper from the project root with the existing hotkey.py launcher. Select text in a normal editor, press Ctrl+Shift+Q and release the keys. Queen sends Ctrl+C to the active app, which replaces the clipboard. Some editors copy the current line if nothing is selected. If the copy fails, paste or type into the empty editor. Avoid terminals where Ctrl+C may stop a running command.
 
-The helper uses AI_MODE from the environment independently of the avatar. Use local for Ollama only. Auto and cloud can send approved text to Gemini. Running writing_assistant.py directly skips confirmation and processes clipboard text immediately.
+Review the text before choosing Improve. Cancel closes the confirmation without calling a model. Choose Copy to paste manually or Replace to paste into the original window. If the window or selection check fails, Queen copies the result for manual pasting.
+
+| File | Responsibility |
+| --- | --- |
+| [hotkey.py](hotkey.py) | Start the helper |
+| [writing/hotkey.py](writing/hotkey.py) | Register the shortcut and open the dialogs |
+| [selection.py](writing/selection.py) and [clipboard_tools.py](writing/clipboard_tools.py) | Capture text and copy the result |
+| [writing_confirm.py](writing/writing_confirm.py) and [writing_preview.py](writing/writing_preview.py) | Review input and edit the result |
+| [ai_worker.py](writing/ai_worker.py) and [writing_assistant.py](writing/writing_assistant.py) | Run refinement in a worker thread using the shared router |
+| [writing_styles.py](writing/writing_styles.py) | Style both dialogs |
+
+The helper uses AI_MODE from the environment independently of the avatar. Use local for Ollama only. Auto and cloud can send approved text to Gemini. Running python -m writing.writing_assistant skips confirmation and processes clipboard text immediately.
 
 ## VOID Queen desktop chat
 

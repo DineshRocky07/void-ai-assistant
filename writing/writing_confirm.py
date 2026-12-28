@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
 )
 
 from PySide6.QtCore import Qt
-from writing_styles import STYLE
+from .writing_styles import STYLE
 
 
 class WritingConfirm(QDialog):

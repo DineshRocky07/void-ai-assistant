@@ -1,4 +1,4 @@
-from clipboard_tools import read_clipboard
+from .clipboard_tools import read_clipboard
 from router import ask_ai
 
 def refine_text(text: str):

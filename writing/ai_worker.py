@@ -1,5 +1,5 @@
 from PySide6.QtCore import QThread, Signal
-from writing_assistant import refine_text
+from .writing_assistant import refine_text
 
 class AIWorker(QThread):
 

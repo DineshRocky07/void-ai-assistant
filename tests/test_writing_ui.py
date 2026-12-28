@@ -6,7 +6,7 @@ from unittest.mock import patch
 class WritingUI(unittest.TestCase):
     def test_confirm(self):
         from PySide6.QtWidgets import QApplication, QLabel, QPushButton
-        from writing_confirm import WritingConfirm
+        from writing.writing_confirm import WritingConfirm
         app = QApplication.instance() or QApplication([])
         dialog = WritingConfirm("sample")
         dialog.show()
@@ -20,9 +20,9 @@ class WritingUI(unittest.TestCase):
 
     def test_preview(self):
         from PySide6.QtTest import QTest
-        from writing_preview import WritingPreview
-        with patch("ai_worker.refine_text", return_value="Improved") as refine, \
-             patch("writing_preview.write_clipboard") as copy:
+        from writing.writing_preview import WritingPreview
+        with patch("writing.ai_worker.refine_text", return_value="Improved") as refine, \
+             patch("writing.writing_preview.write_clipboard") as copy:
             dialog = WritingPreview("sample")
             dialog.show()
             self.assertTrue(dialog.worker.wait(3000))
@@ -33,3 +33,30 @@ class WritingUI(unittest.TestCase):
             dialog.copy_button.click()
             copy.assert_called_once_with("Edited")
             self.assertEqual(dialog.result(), QDialog.DialogCode.Accepted)
+
+    def test_hotkey_actions(self):
+        from writing import hotkey
+        from unittest.mock import Mock
+        # Cancel, Copy, Replace and lost focus must all end after one preview.
+        for result, focus in [(0, True), (1, True), (2, True), (2, False)]:
+            with self.subTest(result=result, focus=focus), patch.multiple(
+                hotkey, WritingConfirm=Mock(), WritingPreview=Mock(),
+                capture_selection=Mock(return_value="sample"),
+                get_active_window=Mock(return_value=42),
+                restore_window=Mock(return_value=focus), send_paste=Mock(return_value=True),
+                write_clipboard=Mock(), QMessageBox=Mock()
+            ):
+                confirm = hotkey.WritingConfirm.return_value
+                confirm.exec.return_value = QDialog.DialogCode.Accepted
+                confirm.editor.toPlainText.return_value = "sample"
+                preview = hotkey.WritingPreview.return_value
+                preview.exec.return_value = result
+                preview.editor.toPlainText.return_value = "edited"
+                hotkey.handle_hotkey()
+                hotkey.WritingConfirm.assert_called_once_with("sample")
+                hotkey.WritingPreview.assert_called_once_with("sample")
+                preview.exec.assert_called_once()
+                self.assertEqual(hotkey.send_paste.call_count, int(result == 2 and focus))
+                if result == 2 and not focus:
+                    hotkey.write_clipboard.assert_called_once_with("edited")
+                    hotkey.QMessageBox.information.assert_called_once()
